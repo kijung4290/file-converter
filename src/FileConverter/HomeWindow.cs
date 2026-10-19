@@ -45,9 +45,14 @@ public sealed class HomeWindow : Window
             Content = "윈도우 시작 시 자동 실행 (Shift+끌어다 놓기 변환을 쓰려면 켜 두세요)",
             IsChecked = Agent.AgentHost.IsAutostartEnabled(), Margin = new(0, 2, 0, 6),
         };
-        autostart.Click += (_, _) => { Agent.AgentHost.SetAutostart(autostart.IsChecked == true, _exePath); Refresh(); };
+        // Click은 마우스·키보드에서만 오므로, 화면 읽기 프로그램 등으로 바꿔도 반영되게 Checked/Unchecked를 쓴다.
+        RoutedEventHandler applyAutostart = (_, _) => { Agent.AgentHost.SetAutostart(autostart.IsChecked == true, _exePath); Refresh(); };
+        autostart.Checked += applyAutostart;
+        autostart.Unchecked += applyAutostart;
         var autoUpdate = new CheckBox { Content = "새 버전 자동 확인 (하루 두 번, 새 버전이 있으면 알려 줍니다)", IsChecked = Settings.AutoUpdate, Margin = new(0, 0, 0, 8) };
-        autoUpdate.Click += (_, _) => Settings.AutoUpdate = autoUpdate.IsChecked == true;
+        RoutedEventHandler applyAutoUpdate = (_, _) => Settings.AutoUpdate = autoUpdate.IsChecked == true;
+        autoUpdate.Checked += applyAutoUpdate;
+        autoUpdate.Unchecked += applyAutoUpdate;
         panel.Children.Add(autostart);
         panel.Children.Add(autoUpdate);
 
