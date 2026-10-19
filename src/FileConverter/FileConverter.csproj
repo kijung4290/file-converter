@@ -5,6 +5,7 @@
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>FileConverter</AssemblyName>
@@ -30,6 +31,9 @@
   <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <Using Include="System.IO" />
+    <!-- WPF와 이름이 겹치므로 WinForms(트레이 아이콘용)는 필요한 곳에서만 직접 쓴다 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <!-- PDF 합치기·나누기용 QPDF. build/fetch-qpdf.ps1 로 받는다. 단일 실행 파일에 넣지 않고 qpdf 폴더로 옆에 둔다. -->

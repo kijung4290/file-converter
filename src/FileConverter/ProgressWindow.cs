@@ -11,6 +11,7 @@ public sealed class ProgressWindow : Window
 {
     private readonly Verb _verb;
     private readonly List<string> _files;
+    private readonly string? _outputDir;
     private readonly TextBlock _title = new() { FontSize = 15, FontWeight = FontWeights.SemiBold };
     private readonly TextBlock _detail = new() { Foreground = Brushes.DimGray, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(0, 6, 0, 10) };
     private readonly ProgressBar _bar = new() { Height = 6, IsIndeterminate = true };
@@ -23,10 +24,11 @@ public sealed class ProgressWindow : Window
     private readonly StackPanel _buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 14, 0, 0), Visibility = Visibility.Collapsed };
     private string? _firstOutput;
 
-    public ProgressWindow(Verb verb, List<string> files)
+    public ProgressWindow(Verb verb, List<string> files, string? outputDir = null)
     {
         _verb = verb;
         _files = files;
+        _outputDir = outputDir;
         Title = "파일 변환기";
         Width = 440;
         SizeToContent = SizeToContent.Height;
@@ -56,7 +58,7 @@ public sealed class ProgressWindow : Window
 
     private async Task RunAsync()
     {
-        var result = await ConversionJob.RunOnStaThread(_verb, _files, (done, total, current) =>
+        var result = await ConversionJob.RunOnStaThread(_verb, _files, _outputDir, (done, total, current) =>
             Dispatcher.BeginInvoke(() =>
             {
                 _bar.IsIndeterminate = false;

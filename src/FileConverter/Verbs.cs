@@ -59,6 +59,32 @@ public static class Verbs
         _ => [],
     };
 
+    /// <summary>끌어다 놓기 메뉴에 보여줄 짧은 이름 (확장자 중심).</summary>
+    public static string ShortLabel(Verb verb) => verb.Id switch
+    {
+        "merge-pdf" => "PDF 하나로 합치기",
+        "split-pdf" => "PDF 쪽별로 나누기",
+        "images-pdf" => "이미지를 PDF 하나로",
+        _ => verb.Id.ToUpperInvariant(),
+    };
+
+    /// <summary>
+    /// 여러 파일을 함께 끌어왔을 때 고를 수 있는 변환 목록.
+    /// 하나라도 해당되는 파일이 있으면 보여주고, 합치기는 해당 파일이 2개 이상일 때만 보여준다.
+    /// 변환에 필요한 프로그램(한글·Office)이 없는 파일은 뺀다.
+    /// </summary>
+    public static List<Verb> ForFiles(IEnumerable<string> files)
+    {
+        var exts = files.Select(f => Path.GetExtension(f).ToLowerInvariant())
+            .Where(e => OfficeHost.IsInstalled(EngineFor(e)))
+            .ToList();
+        return All.Where(v =>
+        {
+            var count = exts.Count(e => ForExtension(e).Contains(v));
+            return v.Batch ? count > 1 : count > 0;
+        }).ToList();
+    }
+
     public static IEnumerable<string> AllExtensions =>
         HancomExts.Concat(WordExts).Concat(ExcelExts).Concat(PowerPointExts).Concat(ImageExts).Append(".pdf");
 }

@@ -27,7 +27,9 @@ public sealed class HomeWindow : Window
         panel.Children.Add(new TextBlock { Text = "파일 변환기", FontSize = 20, FontWeight = FontWeights.Bold });
         panel.Children.Add(new TextBlock
         {
-            Text = "파일을 Shift + 마우스 오른쪽 클릭 → [파일 변환]에서 원하는 형식을 고르세요.\n결과 파일은 원본과 같은 폴더에 만들어지고, 원본은 그대로 남습니다.",
+            Text = "• Shift를 누른 채 파일을 끌어다 놓으면 변환할 형식이 펼쳐집니다. 결과는 놓은 폴더에 저장됩니다.\n" +
+                   "• Shift + 마우스 오른쪽 클릭 → [파일 변환]으로 같은 폴더에 바로 변환할 수도 있습니다.\n" +
+                   "원본 파일은 어느 쪽이든 그대로 남습니다.",
             TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 16), Foreground = Brushes.DimGray,
         });
         panel.Children.Add(_status);
@@ -49,8 +51,8 @@ public sealed class HomeWindow : Window
 
         Content = panel;
 
-        _register.Click += (_, _) => { ShellMenu.Register(_exePath); Refresh(); };
-        _unregister.Click += (_, _) => { ShellMenu.Unregister(); Refresh(); };
+        _register.Click += (_, _) => { ShellMenu.Register(_exePath); Agent.AgentHost.Disable(); Agent.AgentHost.Enable(_exePath); Refresh(); };
+        _unregister.Click += (_, _) => { ShellMenu.Unregister(); Agent.AgentHost.Disable(); Refresh(); };
         Refresh();
     }
 
@@ -71,7 +73,9 @@ public sealed class HomeWindow : Window
         }
         else
         {
-            _status.Text = "● 탐색기 메뉴가 등록되어 있습니다.";
+            _status.Text = "● 탐색기 메뉴가 등록되어 있습니다.\n" + (Agent.AgentHost.IsRunning()
+                ? "● Shift+끌어다 놓기 변환이 켜져 있습니다."
+                : "● Shift+끌어다 놓기 변환이 꺼져 있습니다. [다시 등록]을 누르세요.");
             _status.Foreground = Brushes.SeaGreen;
             _register.Content = "다시 등록";
         }

@@ -1,17 +1,17 @@
 namespace FileConverter;
 
-/// <summary>변환 명령 하나를 실제 변환 작업으로 연결한다. 결과는 항상 원본과 같은 폴더에 만들고 원본은 건드리지 않는다.</summary>
+/// <summary>변환 명령 하나를 실제 변환 작업으로 연결한다. 결과는 outputDir(없으면 원본과 같은 폴더)에 만들고 원본은 건드리지 않는다.</summary>
 public sealed class Converter(OfficeHost office)
 {
     /// <summary>파일 하나를 변환한다.</summary>
     /// <returns>만든 파일(또는 폴더 안의 파일)들</returns>
-    public List<string> Convert(Verb verb, string input)
+    public List<string> Convert(Verb verb, string input, string? outputDir = null)
     {
         var ext = Path.GetExtension(input).ToLowerInvariant();
         if (!Verbs.ForExtension(ext).Contains(verb))
             throw new ConversionException($"{ext} 파일은 '{verb.Label}'을(를) 지원하지 않습니다.");
 
-        var dir = Path.GetDirectoryName(Path.GetFullPath(input))!;
+        var dir = outputDir ?? Path.GetDirectoryName(Path.GetFullPath(input))!;
         var name = Path.GetFileNameWithoutExtension(input);
 
         switch (verb.Id)
@@ -52,7 +52,7 @@ public sealed class Converter(OfficeHost office)
     }
 
     /// <summary>선택한 파일 전체를 하나로 합친다.</summary>
-    public string ConvertBatch(Verb verb, IReadOnlyList<string> inputs)
+    public string ConvertBatch(Verb verb, IReadOnlyList<string> inputs, string? outputDir = null)
     {
         var accepted = inputs.Where(p => Verbs.ForExtension(Path.GetExtension(p).ToLowerInvariant()).Contains(verb)).ToList();
         if (accepted.Count == 0)
@@ -60,7 +60,7 @@ public sealed class Converter(OfficeHost office)
 
         var sorted = Paths.NaturalSort(accepted);
         var first = sorted[0];
-        var dir = Path.GetDirectoryName(Path.GetFullPath(first))!;
+        var dir = outputDir ?? Path.GetDirectoryName(Path.GetFullPath(first))!;
         var name = Path.GetFileNameWithoutExtension(first) + (sorted.Count > 1 ? $" 외 {sorted.Count - 1}개" : "");
         var output = Paths.Unique(dir, name, ".pdf");
 
