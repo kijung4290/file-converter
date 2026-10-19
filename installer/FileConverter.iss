@@ -28,6 +28,8 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; 업데이트할 때 닫은 프로그램은 [Run]의 --register가 다시 실행한다
+RestartApplications=no
 
 [Languages]
 Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"

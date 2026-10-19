@@ -16,6 +16,7 @@ public static class Program
     public static int Main(string[] args)
     {
         var exe = Environment.ProcessPath!;
+        Updater.CleanUpOldVersion();
 
         switch (args)
         {
@@ -27,12 +28,15 @@ public static class Program
             case ["--unregister"]:
                 ShellMenu.Unregister();
                 Agent.AgentHost.Disable();
+                Settings.Clear(); // 제거할 때는 설정도 지운다
                 return 0;
             case ["locate", var x, var y]: // 진단용: 화면 좌표(물리 픽셀)가 어느 폴더인지 출력
                 Console.OutputEncoding = System.Text.Encoding.UTF8;
                 Agent.DropLocator.Trace = Console.WriteLine;
                 Console.WriteLine(Agent.DropLocator.FolderAt(new() { X = int.Parse(x), Y = int.Parse(y) }) ?? "(없음)");
                 return 0;
+            case ["agent", "--wait"]: // 업데이트 직후 이전 버전이 끝나기를 기다렸다가 실행
+                return Agent.AgentHost.Run(exe, waitForPrevious: true);
             case ["agent"]:
                 return Agent.AgentHost.Run(exe);
             case ["run", var id, .. var files] when Verbs.Find(id) is { } verb && files.Length > 0:

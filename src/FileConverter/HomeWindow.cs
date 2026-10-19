@@ -39,6 +39,26 @@ public sealed class HomeWindow : Window
         buttons.Children.Add(_unregister);
         panel.Children.Add(buttons);
 
+        panel.Children.Add(new TextBlock { Text = "설정", FontWeight = FontWeights.SemiBold, Margin = new(0, 0, 0, 6) });
+        var autostart = new CheckBox
+        {
+            Content = "윈도우 시작 시 자동 실행 (Shift+끌어다 놓기 변환을 쓰려면 켜 두세요)",
+            IsChecked = Agent.AgentHost.IsAutostartEnabled(), Margin = new(0, 2, 0, 6),
+        };
+        autostart.Click += (_, _) => { Agent.AgentHost.SetAutostart(autostart.IsChecked == true, _exePath); Refresh(); };
+        var autoUpdate = new CheckBox { Content = "새 버전 자동 확인 (하루 두 번, 새 버전이 있으면 알려 줍니다)", IsChecked = Settings.AutoUpdate, Margin = new(0, 0, 0, 8) };
+        autoUpdate.Click += (_, _) => Settings.AutoUpdate = autoUpdate.IsChecked == true;
+        panel.Children.Add(autostart);
+        panel.Children.Add(autoUpdate);
+
+        var updateRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 18) };
+        var checkUpdate = new Button { Content = "지금 업데이트 확인", Padding = new(12, 5, 12, 5) };
+        var version = new TextBlock { Text = $"현재 버전 {Updater.Current}", VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 0, 0), Foreground = Brushes.Gray };
+        checkUpdate.Click += async (_, _) => await CheckUpdateAsync(checkUpdate, version);
+        updateRow.Children.Add(checkUpdate);
+        updateRow.Children.Add(version);
+        panel.Children.Add(updateRow);
+
         panel.Children.Add(new TextBlock { Text = "변환 엔진", FontWeight = FontWeights.SemiBold, Margin = new(0, 0, 0, 6) });
         panel.Children.Add(new TextBlock { Text = EngineSummary(), LineHeight = 22 });
 
@@ -75,11 +95,33 @@ public sealed class HomeWindow : Window
         {
             _status.Text = "● 탐색기 메뉴가 등록되어 있습니다.\n" + (Agent.AgentHost.IsRunning()
                 ? "● Shift+끌어다 놓기 변환이 켜져 있습니다."
-                : "● Shift+끌어다 놓기 변환이 꺼져 있습니다. [다시 등록]을 누르세요.");
+                : "● Shift+끌어다 놓기 변환이 꺼져 있습니다. [다시 등록]을 누르면 켜집니다.");
             _status.Foreground = Brushes.SeaGreen;
             _register.Content = "다시 등록";
         }
         _unregister.IsEnabled = registered != null;
+    }
+
+    private async Task CheckUpdateAsync(Button button, TextBlock version)
+    {
+        button.IsEnabled = false;
+        version.Text = "확인하는 중…";
+        try
+        {
+            var release = await Updater.CheckAsync();
+            version.Text = release == null ? $"최신 버전({Updater.Current})입니다." : $"현재 버전 {Updater.Current} → 새 버전 {release.Version}";
+            if (release != null)
+            {
+                var window = new UpdateWindow(release) { Owner = this };
+                window.Installed += Close;
+                window.Show();
+            }
+        }
+        catch
+        {
+            version.Text = "확인하지 못했습니다. 인터넷 연결을 확인해 주세요.";
+        }
+        finally { button.IsEnabled = true; }
     }
 
     private static string EngineSummary()

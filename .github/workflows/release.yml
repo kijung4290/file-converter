@@ -46,16 +46,22 @@ jobs:
           choco install innosetup --no-progress -y
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.version.outputs.value }} installer/FileConverter.iss
 
+      - name: 체크섬 만들기 (자동 업데이트가 내려받은 파일을 확인할 때 사용)
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*.zip, dist/*.exe | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+
       - uses: actions/upload-artifact@v4
         with:
           name: FileConverter-${{ steps.version.outputs.value }}
           path: |
             dist/*.zip
             dist/*.exe
+            dist/SHA256SUMS.txt
 
       - name: GitHub Release 올리기
         if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create '${{ github.ref_name }}' dist/*.zip dist/*.exe --title '파일 변환기 ${{ github.ref_name }}' --generate-notes
+        run: gh release create '${{ github.ref_name }}' dist/*.zip dist/*.exe dist/SHA256SUMS.txt --title '파일 변환기 ${{ github.ref_name }}' --generate-notes
