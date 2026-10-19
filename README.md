@@ -1,0 +1,96 @@
+# 파일 변환기
+
+파일을 **Shift + 마우스 오른쪽 클릭 → [파일 변환]** 하면 원하는 형식으로 바로 바꿔 주는 윈도우 프로그램입니다.
+결과 파일은 원본과 같은 폴더에 만들어지고, 원본은 그대로 남습니다.
+
+- 여러 파일을 한꺼번에 선택해도 됩니다. 창 하나에서 차례로 처리합니다.
+- 화질이 떨어지지 않는 방식만 씁니다. 한글·Office 문서는 해당 프로그램이 직접 변환하고, PDF 합치기는 쪽을 다시 압축하지 않습니다.
+- 인터넷에 파일을 올리지 않습니다. 모든 변환은 내 PC 안에서 이루어집니다.
+
+## 지원하는 변환
+
+| 원본 | 바꿀 수 있는 형식 | 필요한 프로그램 |
+|---|---|---|
+| HWP | PDF, HWPX, PNG, JPG | 한글 |
+| HWPX | PDF, HWP, PNG, JPG | 한글 |
+| DOC | PDF, DOCX, PNG, JPG | Microsoft Word |
+| DOCX · RTF · ODT | PDF, PNG, JPG | Microsoft Word |
+| XLS | PDF, XLSX | Microsoft Excel |
+| XLSX · ODS | PDF | Microsoft Excel |
+| PPT | PDF, PPTX, PNG, JPG | Microsoft PowerPoint |
+| PPTX · ODP | PDF, PNG, JPG | Microsoft PowerPoint |
+| PDF | PNG, JPG, **여러 PDF 하나로 합치기**, **쪽별로 나누기** | 없음 |
+| PNG · JPG · BMP · GIF · TIFF · WebP · HEIC | PDF, PNG/JPG, **여러 이미지를 PDF 하나로 합치기** | 없음 |
+
+- 한글이나 Office가 설치되어 있지 않으면 해당 메뉴는 나타나지 않습니다.
+- 문서를 이미지로 바꾸면 **300dpi**로 저장합니다. 여러 쪽이면 `이름 (PNG)` 폴더 안에 `이름-01.png` 식으로 저장합니다.
+- JPG는 품질 95로 저장하고, 투명한 부분은 흰색으로 채웁니다.
+- 합치기 결과는 `첫파일이름 외 N개.pdf`로 저장하고, 파일 이름 순서(탐색기 순서)대로 합칩니다.
+- 사진의 회전 정보(EXIF)를 반영하므로 휴대폰 사진이 옆으로 눕지 않습니다.
+- WebP·HEIC는 Microsoft Store의 "WebP 이미지 확장"·"HEIF 이미지 확장"이 설치되어 있어야 읽을 수 있습니다.
+
+## 설치
+
+[Releases](../../releases)에서 둘 중 하나를 받습니다.
+
+| | 설치형 `FileConverter-Setup-x.y.z.exe` | 무설치형 `FileConverter-Portable-x.y.z.zip` |
+|---|---|---|
+| 설치 | 실행하면 끝. 관리자 권한이 필요 없습니다. | 압축을 원하는 폴더에 풉니다. |
+| 메뉴 등록 | 설치할 때 자동으로 등록됩니다. | `FileConverter.exe`를 실행해 **[탐색기 메뉴 등록]**을 누릅니다. |
+| 제거 | 윈도우 [설정 → 앱]에서 제거하면 메뉴도 함께 지워집니다. | 프로그램에서 **[메뉴 해제]**를 누른 뒤 폴더를 지웁니다. |
+
+- Windows 10 (2004) 이상, 64비트에서 동작합니다. .NET을 따로 설치할 필요는 없습니다.
+- 무설치형 폴더를 다른 곳으로 옮겼다면 프로그램을 다시 실행해 **[이 위치로 다시 등록]**을 누르세요.
+- 서명하지 않은 프로그램이라 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다. **[추가 정보] → [실행]**을 누르면 됩니다.
+
+## 한글 파일을 변환할 때 "접근 허용" 창이 뜨면
+
+한글은 다른 프로그램이 문서를 열 때마다 보안 확인 창을 띄웁니다. 한컴이 제공하는 **보안 승인 모듈**을 등록하면 이 창이 뜨지 않습니다.
+
+1. [한컴 개발자 센터](https://developer.hancom.com/)에서 "한/글 오토메이션 보안승인모듈"(`FilePathCheckerModuleExample.dll`)을 내려받아 원하는 폴더에 둡니다.
+2. 레지스트리 편집기(`regedit`)에서 `HKEY_CURRENT_USER\Software\HNC\HwpAutomation\Modules` 키를 만듭니다.
+3. 그 안에 문자열 값을 추가합니다. 이름은 `FilePathCheckerModule`, 값은 DLL의 전체 경로로 넣습니다.
+
+파일 변환기는 이 키에 등록된 모듈을 자동으로 찾아 사용합니다. 등록하지 않아도 창에서 [접근 허용]을 누르면 변환은 됩니다.
+
+## 명령줄 사용
+
+```
+FileConverter.exe run pdf "C:\문서\보고서.hwp" "C:\문서\발표.pptx"
+FileConverter.exe run merge-pdf "a.pdf" "b.pdf"
+```
+
+`run` 다음에 올 수 있는 이름은 `pdf` `hwp` `hwpx` `docx` `xlsx` `pptx` `png` `jpg` `merge-pdf` `split-pdf` `images-pdf`입니다.
+창 없이 변환하고, 결과를 `OK 경로` 또는 `ERROR 내용` 형식으로 출력합니다. 하나라도 실패하면 종료 코드가 1입니다.
+
+## 직접 빌드하기
+
+필요한 것: [.NET 10 SDK](https://dotnet.microsoft.com/download), (설치 파일을 만들 때만) [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+
+```powershell
+.\build\fetch-qpdf.ps1                                        # PDF 합치기·나누기용 QPDF 받기
+dotnet publish src\FileConverter -c Release -o dist\portable  # 무설치형 (dist\portable)
+iscc /DAppVersion=1.0.0 installer\FileConverter.iss           # 설치형 (dist\FileConverter-Setup-1.0.0.exe)
+```
+
+## 배포 (GitHub Releases)
+
+`v1.2.3` 형식의 태그를 올리면 GitHub Actions(`.github/workflows/release.yml`)가 설치형과 무설치형을 빌드해 Release에 올립니다.
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+## 구조
+
+| 파일 | 하는 일 |
+|---|---|
+| `Verbs.cs` | 확장자별 변환 메뉴 목록 |
+| `ShellMenu.cs` | Shift+우클릭 메뉴 등록·해제 (HKCU, `Extended`) |
+| `SingleInstance.cs` | 여러 파일을 선택했을 때 따로 실행된 프로세스들의 경로를 하나로 모음 |
+| `Converter.cs` · `ConversionJob.cs` | 변환 명령을 실제 작업으로 연결 |
+| `OfficeHost.cs` | 한글·Word·Excel·PowerPoint COM 자동화 |
+| `PdfTools.cs` | PDF→이미지 (Windows 내장 PDF 엔진), 이미지→PDF (PDFsharp) |
+| `Qpdf.cs` | PDF 합치기·나누기 (QPDF) |
+| `ImageTools.cs` | 이미지 읽기·쓰기 (Windows 이미지 엔진 WIC) |

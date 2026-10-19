@@ -1,0 +1,64 @@
+namespace FileConverter;
+
+/// <summary>변환을 처리하는 외부 프로그램. 설치되어 있어야 해당 메뉴를 등록한다.</summary>
+public enum Engine { Builtin, Hancom, Word, Excel, PowerPoint }
+
+/// <param name="Id">명령줄과 레지스트리 키에 쓰는 이름</param>
+/// <param name="Label">탐색기 메뉴에 보이는 이름</param>
+/// <param name="Batch">true면 선택한 파일 전체를 하나의 결과로 만든다 (합치기)</param>
+public sealed record Verb(string Id, string Label, bool Batch = false);
+
+public static class Verbs
+{
+    public static readonly Verb Pdf = new("pdf", "PDF로 변환");
+    public static readonly Verb Hwp = new("hwp", "HWP로 변환");
+    public static readonly Verb Hwpx = new("hwpx", "HWPX로 변환");
+    public static readonly Verb Docx = new("docx", "DOCX로 변환");
+    public static readonly Verb Xlsx = new("xlsx", "XLSX로 변환");
+    public static readonly Verb Pptx = new("pptx", "PPTX로 변환");
+    public static readonly Verb Png = new("png", "PNG 이미지로 변환");
+    public static readonly Verb Jpg = new("jpg", "JPG 이미지로 변환");
+    public static readonly Verb MergePdf = new("merge-pdf", "PDF 하나로 합치기", Batch: true);
+    public static readonly Verb SplitPdf = new("split-pdf", "PDF 쪽별로 나누기");
+    public static readonly Verb ImagesToPdf = new("images-pdf", "이미지를 PDF 하나로 합치기", Batch: true);
+
+    public static readonly Verb[] All = [Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf];
+
+    public static Verb? Find(string id) => All.FirstOrDefault(v => v.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+    public static readonly string[] HancomExts = [".hwp", ".hwpx"];
+    public static readonly string[] WordExts = [".doc", ".docx", ".rtf", ".odt"];
+    public static readonly string[] ExcelExts = [".xls", ".xlsx", ".ods"];
+    public static readonly string[] PowerPointExts = [".ppt", ".pptx", ".odp"];
+    public static readonly string[] ImageExts = [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic"];
+
+    public static Engine EngineFor(string ext) => ext switch
+    {
+        _ when HancomExts.Contains(ext) => Engine.Hancom,
+        _ when WordExts.Contains(ext) => Engine.Word,
+        _ when ExcelExts.Contains(ext) => Engine.Excel,
+        _ when PowerPointExts.Contains(ext) => Engine.PowerPoint,
+        _ => Engine.Builtin,
+    };
+
+    /// <summary>확장자별로 탐색기 메뉴에 보여줄 변환 목록 (메뉴 순서대로).</summary>
+    public static Verb[] ForExtension(string ext) => ext switch
+    {
+        ".hwp" => [Pdf, Hwpx, Png, Jpg],
+        ".hwpx" => [Pdf, Hwp, Png, Jpg],
+        ".doc" => [Pdf, Docx, Png, Jpg],
+        ".docx" or ".rtf" or ".odt" => [Pdf, Png, Jpg],
+        ".xls" => [Pdf, Xlsx],
+        ".xlsx" or ".ods" => [Pdf],
+        ".ppt" => [Pdf, Pptx, Png, Jpg],
+        ".pptx" or ".odp" => [Pdf, Png, Jpg],
+        ".pdf" => [Png, Jpg, MergePdf, SplitPdf],
+        ".png" => [Pdf, ImagesToPdf, Jpg],
+        ".jpg" or ".jpeg" => [Pdf, ImagesToPdf, Png],
+        _ when ImageExts.Contains(ext) => [Pdf, ImagesToPdf, Png, Jpg],
+        _ => [],
+    };
+
+    public static IEnumerable<string> AllExtensions =>
+        HancomExts.Concat(WordExts).Concat(ExcelExts).Concat(PowerPointExts).Concat(ImageExts).Append(".pdf");
+}

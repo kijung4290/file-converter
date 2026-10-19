@@ -1,0 +1,49 @@
+using System.Windows;
+
+namespace FileConverter;
+
+/// <summary>
+/// 사용법
+///   FileConverter.exe                         설정 창 (메뉴 등록·해제)
+///   FileConverter.exe convert pdf "파일"       탐색기 메뉴가 부르는 형식 (진행 창 표시)
+///   FileConverter.exe run pdf "파일1" "파일2"  창 없이 변환하고 결과를 표준 출력에 쓴다 (스크립트용)
+///   FileConverter.exe --register | --unregister   설치 프로그램용
+/// </summary>
+public static class Program
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        var exe = Environment.ProcessPath!;
+
+        switch (args)
+        {
+            case ["--register"]:
+                ShellMenu.Register(exe);
+                return 0;
+            case ["--unregister"]:
+                ShellMenu.Unregister();
+                return 0;
+            case ["run", var id, .. var files] when Verbs.Find(id) is { } verb && files.Length > 0:
+                return RunHeadless(verb, files);
+        }
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+        if (args is ["convert", var verbId, var path] && Verbs.Find(verbId) is { } v)
+        {
+            var collected = SingleInstance.Collect(v.Id, path);
+            if (collected == null) return 0; // 대표 프로세스에 넘김
+            return app.Run(new ProgressWindow(v, collected));
+        }
+        return app.Run(new HomeWindow(exe));
+    }
+
+    private static int RunHeadless(Verb verb, string[] files)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        var result = ConversionJob.Run(verb, files.Select(Path.GetFullPath).ToList());
+        foreach (var output in result.Outputs) Console.WriteLine("OK " + output);
+        foreach (var error in result.Errors) Console.WriteLine("ERROR " + error);
+        return result.Errors.Count == 0 ? 0 : 1;
+    }
+}

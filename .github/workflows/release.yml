@@ -1,0 +1,61 @@
+# v1.2.3 형식의 태그를 올리면 설치형·무설치형을 빌드해 GitHub Release에 올린다.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 버전 결정
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}'.TrimStart('v') } else { '0.0.0-dev' }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: QPDF 받기
+        shell: pwsh
+        run: ./build/fetch-qpdf.ps1
+
+      - name: 빌드 (무설치형)
+        shell: pwsh
+        run: dotnet publish src/FileConverter -c Release -o dist/portable -p:Version=${{ steps.version.outputs.value }}
+
+      - name: 무설치형 압축
+        shell: pwsh
+        run: |
+          Copy-Item README.md, THIRD_PARTY_NOTICES.md dist/portable/
+          Compress-Archive dist/portable/* "dist/FileConverter-Portable-${{ steps.version.outputs.value }}.zip"
+
+      - name: 설치형 만들기
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.version.outputs.value }} installer/FileConverter.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileConverter-${{ steps.version.outputs.value }}
+          path: |
+            dist/*.zip
+            dist/*.exe
+
+      - name: GitHub Release 올리기
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create '${{ github.ref_name }}' dist/*.zip dist/*.exe --title '파일 변환기 ${{ github.ref_name }}' --generate-notes
