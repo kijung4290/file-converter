@@ -32,10 +32,13 @@ public static class Verbs
     public static readonly Verb Extract = new("extract-pdf", "특정 페이지 추출");
     public static readonly Verb Target = new("target-pdf", "목표 용량으로 압축");
 
-    public static bool Interactive(Verb v) => v == Edit || v == Extract || v == Target;
+    public static bool Interactive(Verb v) => Extra.Handles(v) || v == Edit || v == Extract || v == Target;
 
     public static string Group(Verb v, string ext)
     {
+        if (Extra.Custom(v)) return "나만의 작업";
+        if (Extra.Images.Contains(v)) return "이미지 도구";
+        if (v == Extra.Sheet || v == Extra.Rename || v == Extra.Excel) return "업무 도구";
         if (v == Right || v == Left || v == Half)
             return ext == ".pdf" ? "PDF 도구" : "이미지 도구";
         if (v == Ocr || v == ImagesToPdf) return "이미지 도구";
@@ -50,7 +53,7 @@ public static class Verbs
             return Group(verb, ext) == group && ForExtension(ext).Contains(verb) && OfficeHost.IsInstalled(EngineFor(ext));
         }).ToList();
 
-    public static readonly Verb[] All = [Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf, Edit, Extract, Target, Compress, Ocr, Right, Left, Half];
+    public static Verb[] All => [.. Extra.Builtins, .. Extra.Recipes, Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf, Edit, Extract, Target, Compress, Ocr, Right, Left, Half];
 
     public static Verb? Find(string id) => All.FirstOrDefault(v => v.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
@@ -70,7 +73,9 @@ public static class Verbs
     };
 
     /// <summary>확장자별로 탐색기 메뉴에 보여줄 변환 목록 (메뉴 순서대로).</summary>
-    public static Verb[] ForExtension(string ext) => ext switch
+    public static Verb[] ForExtension(string ext) => BaseFor(ext) is { Length: > 0 } basic ? [.. basic, .. Extra.For(ext)] : [];
+
+    internal static Verb[] BaseFor(string ext) => ext switch
     {
         ".hwp" => [Pdf, Hwpx, Png, Jpg],
         ".hwpx" => [Pdf, Hwp, Png, Jpg],
@@ -94,7 +99,7 @@ public static class Verbs
         "split-pdf" => "PDF 쪽별로 나누기",
         "images-pdf" => "이미지를 PDF 하나로",
         "edit-pdf" or "extract-pdf" or "target-pdf" or "compress-pdf" or "ocr" or "rotate-right" or "rotate-left" or "rotate-180" => verb.Label,
-        _ => verb.Id.ToUpperInvariant(),
+        _ => Extra.Handles(verb) ? verb.Label : verb.Id.ToUpperInvariant(),
     };
 
     /// <summary>

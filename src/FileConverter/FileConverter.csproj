@@ -11,7 +11,7 @@
     <AssemblyName>FileConverter</AssemblyName>
     <RootNamespace>FileConverter</RootNamespace>
     <Product>파일 변환기</Product>
-    <Version>1.3.0</Version>
+    <Version>1.7.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
@@ -29,6 +29,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ToolChecks" />
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <Using Include="System.IO" />
     <!-- WPF와 이름이 겹치므로 WinForms(트레이 아이콘용)는 필요한 곳에서만 직접 쓴다 -->

@@ -52,10 +52,10 @@ internal sealed class ConvertMenu : Window
         var tabs = new StackPanel { Orientation = Orientation.Horizontal };
         var options = new StackPanel();
         list.Children.Add(tabs);
-        list.Children.Add(options);
-        foreach (var group in new[] { "파일 변환", "PDF 도구", "이미지 도구" })
+        list.Children.Add(new ScrollViewer { Content = options, MaxHeight = Math.Min(395, SystemParameters.WorkArea.Height * .58), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        foreach (var group in Extra.Groups)
         {
-            var available = verbs.Where(v => Verbs.Matching(files, v, group).Count > 0).ToList();
+            var available = verbs.Where(v => Verbs.Matching(files, v, group).Count > 0).OrderByDescending(v => Extra.Current.Stars.Contains(v.Id)).ToList();
             if (available.Count == 0) continue;
             var tab = Item(group, true, null);
             tab.MouseLeftButtonUp += (_, _) => Select();
@@ -70,7 +70,7 @@ internal sealed class ConvertMenu : Window
                 tab.BorderBrush = AccentBrush;
                 options.Children.Clear();
                 foreach (var verb in available)
-                    options.Children.Add(Item(Verbs.ShortLabel(verb), false, () => Choose(verb, group)));
+                    options.Children.Add(Item((Extra.Current.Stars.Contains(verb.Id) ? "★ " : "") + Verbs.ShortLabel(verb), false, () => Choose(verb, group)));
                 if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, PlaceAtAnchor);
             }
             tabs.Children.Add(tab);

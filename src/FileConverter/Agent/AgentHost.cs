@@ -39,6 +39,7 @@ internal static class AgentHost
         overlay.FilesDropped += (files, pt) =>
         {
             menu?.Close();
+            Extra.Current = Preferences.Load();
             var verbs = Verbs.ForFiles(files);
             if (verbs.Count == 0) return;
             var folder = DropLocator.FolderAt(pt);

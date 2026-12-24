@@ -19,7 +19,7 @@ public static partial class ShellMenu
         foreach (var ext in Verbs.AllExtensions)
         {
             if (!OfficeHost.IsInstalled(Verbs.EngineFor(ext))) continue;
-            var verbs = Verbs.ForExtension(ext);
+            var verbs = Verbs.ForExtension(ext).Where(v => !Extra.Current.Hidden.Contains(v.Id)).OrderByDescending(v => Extra.Current.Stars.Contains(v.Id)).ToArray();
             if (verbs.Length == 0) continue;
 
             foreach (var group in verbs.GroupBy(v => Verbs.Group(v, ext)))
@@ -28,6 +28,8 @@ public static partial class ShellMenu
                 {
                     "PDF 도구" => MenuKey + ".Pdf",
                     "이미지 도구" => MenuKey + ".Image",
+                    "업무 도구" => MenuKey + ".Work",
+                    "나만의 작업" => MenuKey + ".Custom",
                     _ => MenuKey,
                 };
                 var items = group.ToArray();
@@ -49,20 +51,26 @@ public static partial class ShellMenu
                 }
             }
         }
+        using var state = Registry.CurrentUser.CreateSubKey(Preferences.Key);
+        state.SetValue("MenuExe", exePath);
         NotifyShell();
     }
 
     public static void Unregister()
     {
         foreach (var ext in Verbs.AllExtensions)
-        foreach (var key in new[] { MenuKey, MenuKey + ".Pdf", MenuKey + ".Image" })
+        foreach (var key in new[] { MenuKey, MenuKey + ".Pdf", MenuKey + ".Image", MenuKey + ".Work", MenuKey + ".Custom" })
             Registry.CurrentUser.DeleteSubKeyTree($@"{ClassesRoot}\{ext}\shell\{key}", throwOnMissingSubKey: false);
+        using var state = Registry.CurrentUser.OpenSubKey(Preferences.Key, true);
+        state?.DeleteValue("MenuExe", false);
         NotifyShell();
     }
 
     /// <summary>등록된 메뉴가 가리키는 실행 파일 경로 (등록 안 됐으면 null).</summary>
     public static string? RegisteredExePath()
     {
+        using var state = Registry.CurrentUser.OpenSubKey(Preferences.Key);
+        if (state?.GetValue("MenuExe") is string path) return path;
         using var key = Registry.CurrentUser.OpenSubKey($@"{ClassesRoot}\.pdf\shell\{MenuKey}\shell\00_png\command");
         var command = key?.GetValue("") as string;
         if (command == null) return null;

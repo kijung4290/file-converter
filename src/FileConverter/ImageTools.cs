@@ -12,7 +12,7 @@ namespace FileConverter;
 /// </summary>
 public static class ImageTools
 {
-    public static string ReadText(string input)
+    internal static OcrEngine Engine()
     {
         var languages = OcrEngine.AvailableRecognizerLanguages;
         var lang = languages.FirstOrDefault(l => l.LanguageTag.StartsWith("ko", StringComparison.OrdinalIgnoreCase))
@@ -21,6 +21,12 @@ public static class ImageTools
         if (lang == null || OcrEngine.TryCreateFromLanguage(lang) is not { } engine)
             throw new ConversionException("Windows 언어 설정에서 한국어 문자 인식(OCR)을 설치해 주세요.");
 
+        return engine;
+    }
+
+    public static string ReadText(string input)
+    {
+        var engine = Engine();
         var pages = new List<string>();
         foreach (var frame in LoadFrames(input))
         {
@@ -134,7 +140,7 @@ public static class ImageTools
     }
 
     /// <summary>JPG는 투명도를 지원하지 않으므로 투명한 부분을 흰색으로 채운다 (그냥 두면 검게 변한다).</summary>
-    private static BitmapSource FlattenOnWhite(BitmapSource image)
+    internal static BitmapSource FlattenOnWhite(BitmapSource image)
     {
         var f = image.Format;
         var hasAlpha = f == PixelFormats.Bgra32 || f == PixelFormats.Pbgra32 || f == PixelFormats.Prgba64

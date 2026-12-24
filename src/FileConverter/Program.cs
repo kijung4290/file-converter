@@ -16,6 +16,7 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        ScanWork.Initialize();
         var exe = Environment.ProcessPath!;
         Updater.CleanUpOldVersion();
 
