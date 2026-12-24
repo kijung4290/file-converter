@@ -43,6 +43,25 @@ public static class Qpdf
         return Paths.NaturalSort(outputs);
     }
 
+    // 각도가 0이면 압축, 나머지는 기존 쪽 방향에 더해 회전한다.
+    public static void Rewrite(string input, string output, int angle)
+    {
+        var temp = Path.Combine(Path.GetDirectoryName(output)!, $".{Guid.NewGuid():N}.pdf");
+        try
+        {
+            if (angle == 0)
+            {
+                Run([input, "--object-streams=generate", "--recompress-flate", "--compression-level=9",
+                    "--optimize-images", "--jpeg-quality=78", temp]);
+                if (new FileInfo(temp).Length >= new FileInfo(input).Length)
+                    throw new ConversionException("더 작게 압축할 수 없어 새 파일을 만들지 않았습니다.");
+            }
+            else Run([input, $"--rotate=+{angle}:1-z", temp]);
+            File.Move(temp, output);
+        }
+        finally { File.Delete(temp); }
+    }
+
     private static void Run(IEnumerable<string> args)
     {
         if (!File.Exists(ExePath))

@@ -1,3 +1,5 @@
+using Windows.Media.Ocr;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -10,6 +12,33 @@ namespace FileConverter;
 /// </summary>
 public static class ImageTools
 {
+    public static string ReadText(string input)
+    {
+        var languages = OcrEngine.AvailableRecognizerLanguages;
+        var lang = languages.FirstOrDefault(l => l.LanguageTag.StartsWith("ko", StringComparison.OrdinalIgnoreCase))
+            ?? languages.FirstOrDefault(l => l.LanguageTag.StartsWith("en", StringComparison.OrdinalIgnoreCase))
+            ?? languages.FirstOrDefault();
+        if (lang == null || OcrEngine.TryCreateFromLanguage(lang) is not { } engine)
+            throw new ConversionException("Windows 언어 설정에서 한국어 문자 인식(OCR)을 설치해 주세요.");
+
+        var pages = new List<string>();
+        foreach (var frame in LoadFrames(input))
+        {
+            BitmapSource image = FlattenOnWhite(frame);
+            double scale = (double)OcrEngine.MaxImageDimension / Math.Max(image.PixelWidth, image.PixelHeight);
+            if (scale < 1) image = new TransformedBitmap(image, new ScaleTransform(scale, scale));
+            var pixels = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            using var bitmap = Windows.Graphics.Imaging.SoftwareBitmap.CreateCopyFromBuffer(
+                CopyPixels(pixels).AsBuffer(), Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
+                pixels.PixelWidth, pixels.PixelHeight, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
+            var result = engine.RecognizeAsync(bitmap).AsTask().GetAwaiter().GetResult();
+            pages.Add(string.Join(Environment.NewLine, result.Lines.Select(line => line.Text)));
+        }
+        if (pages.All(string.IsNullOrWhiteSpace))
+            throw new ConversionException("글자를 찾지 못했습니다. 이미지 방향과 Windows OCR 언어를 확인해 주세요.");
+        return string.Join(Environment.NewLine + Environment.NewLine, pages);
+    }
+
     public const int JpegQuality = 95;
 
     /// <summary>이미지의 모든 쪽을 읽는다 (여러 쪽 TIFF 대응, GIF는 첫 장만). 사진 회전 정보를 반영한다.</summary>

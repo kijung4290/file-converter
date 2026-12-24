@@ -32,6 +32,28 @@ public sealed class Converter(OfficeHost office)
                 }
                 finally { TryDelete(temp); }
 
+            case "ocr":
+            {
+                var text = ImageTools.ReadText(input);
+                var output = Paths.Unique(dir, name + " (문자 인식)", ".txt");
+                using var writer = new StreamWriter(new FileStream(output, FileMode.CreateNew, FileAccess.Write), System.Text.Encoding.UTF8);
+                writer.Write(text);
+                return [output];
+            }
+            case "compress-pdf":
+            case "rotate-left" or "rotate-right" or "rotate-180":
+            {
+                int angle = verb == Verbs.Right ? 90 : verb == Verbs.Left ? 270 : verb == Verbs.Half ? 180 : 0;
+                var title = name + (angle == 0 ? " (압축)" : $" ({verb.Label})");
+                if (ext == ".pdf")
+                {
+                    var output = Paths.Unique(dir, title, ".pdf");
+                    Qpdf.Rewrite(input, output, angle);
+                    return [output];
+                }
+                return ConvertImage(input, dir, title, ext is ".jpg" or ".jpeg" ? "jpg" : "png", angle);
+            }
+
             case "split-pdf":
                 return Qpdf.Split(input, Paths.UniqueDirectory(dir, $"{name} (쪽별)"), name);
 
@@ -94,7 +116,7 @@ public sealed class Converter(OfficeHost office)
             throw new ConversionException("변환 결과 파일이 만들어지지 않았습니다.");
     }
 
-    private static List<string> ConvertImage(string input, string dir, string name, string format)
+    private static List<string> ConvertImage(string input, string dir, string name, string format, int angle = 0)
     {
         var frames = ImageTools.LoadFrames(input);
         var outDir = frames.Count == 1 ? dir : Paths.UniqueDirectory(dir, $"{name} ({format.ToUpperInvariant()})");
@@ -104,6 +126,8 @@ public sealed class Converter(OfficeHost office)
         {
             var fileName = frames.Count == 1 ? name : $"{name}-{(i + 1).ToString().PadLeft(digits, '0')}";
             var output = Paths.Unique(outDir, fileName, "." + format);
+            if (angle != 0)
+                frames[i] = new System.Windows.Media.Imaging.TransformedBitmap(frames[i], new System.Windows.Media.RotateTransform(angle));
             if (format == "png") ImageTools.SavePng(frames[i], output);
             else ImageTools.SaveJpeg(frames[i], output);
             outputs.Add(output);

@@ -152,7 +152,7 @@ public sealed class HomeWindow : Window
         string Line(Engine e, string name, string formats) =>
             $"{(OfficeHost.IsInstalled(e) ? "✔" : "✖")}  {name} — {formats}";
         return string.Join("\n",
-            Line(Engine.Builtin, "내장", "PDF→이미지·합치기·나누기, 이미지↔PDF/PNG/JPG"),
+            Line(Engine.Builtin, "내장", "PDF 합치기·나누기·압축·회전\n     이미지 변환·회전·문자 인식(TXT)"),
             Line(Engine.Hancom, "한글", "HWP·HWPX → PDF·이미지, HWP↔HWPX"),
             Line(Engine.Word, "Word", "DOC·DOCX·RTF·ODT → PDF·이미지, DOC→DOCX"),
             Line(Engine.Excel, "Excel", "XLS·XLSX·ODS → PDF, XLS→XLSX"),

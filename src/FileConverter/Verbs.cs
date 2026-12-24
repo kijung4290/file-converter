@@ -22,7 +22,13 @@ public static class Verbs
     public static readonly Verb SplitPdf = new("split-pdf", "PDF 쪽별로 나누기");
     public static readonly Verb ImagesToPdf = new("images-pdf", "이미지를 PDF 하나로 합치기", Batch: true);
 
-    public static readonly Verb[] All = [Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf];
+    public static readonly Verb Compress = new("compress-pdf", "PDF 용량 줄이기 (이미지 압축)");
+    public static readonly Verb Ocr = new("ocr", "문자 인식 → TXT");
+    public static readonly Verb Right = new("rotate-right", "오른쪽 90° 회전");
+    public static readonly Verb Left = new("rotate-left", "왼쪽 90° 회전");
+    public static readonly Verb Half = new("rotate-180", "180° 회전");
+
+    public static readonly Verb[] All = [Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf, Compress, Ocr, Right, Left, Half];
 
     public static Verb? Find(string id) => All.FirstOrDefault(v => v.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
@@ -52,10 +58,10 @@ public static class Verbs
         ".xlsx" or ".ods" => [Pdf],
         ".ppt" => [Pdf, Pptx, Png, Jpg],
         ".pptx" or ".odp" => [Pdf, Png, Jpg],
-        ".pdf" => [Png, Jpg, MergePdf, SplitPdf],
-        ".png" => [Pdf, ImagesToPdf, Jpg],
-        ".jpg" or ".jpeg" => [Pdf, ImagesToPdf, Png],
-        _ when ImageExts.Contains(ext) => [Pdf, ImagesToPdf, Png, Jpg],
+        ".pdf" => [Png, Jpg, MergePdf, SplitPdf, Compress, Right, Left, Half],
+        ".png" => [Pdf, ImagesToPdf, Jpg, Ocr, Right, Left, Half],
+        ".jpg" or ".jpeg" => [Pdf, ImagesToPdf, Png, Ocr, Right, Left, Half],
+        _ when ImageExts.Contains(ext) => [Pdf, ImagesToPdf, Png, Jpg, Ocr, Right, Left, Half],
         _ => [],
     };
 
@@ -65,6 +71,7 @@ public static class Verbs
         "merge-pdf" => "PDF 하나로 합치기",
         "split-pdf" => "PDF 쪽별로 나누기",
         "images-pdf" => "이미지를 PDF 하나로",
+        "compress-pdf" or "ocr" or "rotate-right" or "rotate-left" or "rotate-180" => verb.Label,
         _ => verb.Id.ToUpperInvariant(),
     };
 

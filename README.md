@@ -16,7 +16,7 @@
 
 ### 공통
 - 여러 파일을 한꺼번에 선택해도 됩니다. 창 하나에서 차례로 처리합니다.
-- 화질이 떨어지지 않는 방식만 씁니다. 한글·Office 문서는 해당 프로그램이 직접 변환하고, PDF 합치기는 쪽을 다시 압축하지 않습니다.
+- 한글·Office 문서는 해당 프로그램이 직접 변환하고, PDF 합치기는 쪽을 다시 압축하지 않습니다.
 - 인터넷에 파일을 올리지 않습니다. 모든 변환은 내 PC 안에서 이루어집니다.
 
 ## 지원하는 변환
@@ -31,8 +31,8 @@
 | XLSX · ODS | PDF | Microsoft Excel |
 | PPT | PDF, PPTX, PNG, JPG | Microsoft PowerPoint |
 | PPTX · ODP | PDF, PNG, JPG | Microsoft PowerPoint |
-| PDF | PNG, JPG, **여러 PDF 하나로 합치기**, **쪽별로 나누기** | 없음 |
-| PNG · JPG · BMP · GIF · TIFF · WebP · HEIC | PDF, PNG/JPG, **여러 이미지를 PDF 하나로 합치기** | 없음 |
+| PDF | PNG, JPG, **여러 PDF 하나로 합치기**, **쪽별로 나누기**, 용량 줄이기, 회전 | 없음 |
+| PNG · JPG · BMP · GIF · TIFF · WebP · HEIC | PDF, PNG/JPG, **여러 이미지를 PDF 하나로 합치기**, 문자 인식(TXT), 회전 | 없음 |
 
 - 한글이나 Office가 설치되어 있지 않으면 해당 메뉴는 나타나지 않습니다.
 - 문서를 이미지로 바꾸면 **300dpi**로 저장합니다. 여러 쪽이면 `이름 (PNG)` 폴더 안에 `이름-01.png` 식으로 저장합니다.
@@ -40,6 +40,15 @@
 - 합치기 결과는 `첫파일이름 외 N개.pdf`로 저장하고, 파일 이름 순서(탐색기 순서)대로 합칩니다.
 - 사진의 회전 정보(EXIF)를 반영하므로 휴대폰 사진이 옆으로 눕지 않습니다.
 - WebP·HEIC는 Microsoft Store의 "WebP 이미지 확장"·"HEIF 이미지 확장"이 설치되어 있어야 읽을 수 있습니다.
+
+## 압축·문자 인식·회전
+
+Shift를 누르고 파일을 끌어놓거나 우클릭한 뒤 **파일 변환**에서 선택하세요. 원본은 유지됩니다. 무설치판을 덮어쓴 뒤 새 우클릭 메뉴가 보이지 않으면 설정 창에서 **다시 등록**을 누르세요.
+
+- **PDF 용량 줄이기**는 문서 구조와 이미지를 압축합니다. 이미지 화질이 낮아질 수 있습니다. 크기가 줄어들 때만 사본을 저장합니다.
+- **문자 인식 → TXT**는 이미지 속 글자를 Windows OCR로 PC에서 읽어 UTF-8 텍스트로 저장합니다. 설치된 인식 언어 중 한국어, 영어 순으로 우선합니다. 한글이 인식되지 않으면 Windows 언어 옵션에서 한국어 OCR 설치 여부를 확인하세요. 중요한 숫자와 이름은 원본과 대조하세요.
+- **오른쪽 90° / 왼쪽 90° / 180° 회전**은 PDF의 모든 쪽 또는 이미지에 적용합니다. JPG는 JPG로 다시 인코딩하고 다른 이미지는 PNG로 저장합니다. 여러 쪽 TIFF는 쪽별로 저장하며 GIF는 첫 장만 처리합니다.
+- 전자서명한 PDF를 수정하면 서명 검증에 영향을 줄 수 있으므로 서명 원본을 보관하세요.
 
 ## 설치
 
@@ -84,6 +93,11 @@
 ```
 FileConverter.exe run pdf "C:\문서\보고서.hwp" "C:\문서\발표.pptx"
 FileConverter.exe run merge-pdf "a.pdf" "b.pdf"
+FileConverter.exe run compress-pdf "보고서.pdf"
+FileConverter.exe run ocr "안내문.png"
+FileConverter.exe run rotate-right "사진.jpg" "신청서.pdf"
+FileConverter.exe run rotate-left "사진.png"
+FileConverter.exe run rotate-180 "신청서.pdf"
 ```
 
 `run` 다음에 올 수 있는 이름은 `pdf` `hwp` `hwpx` `docx` `xlsx` `pptx` `png` `jpg` `merge-pdf` `split-pdf` `images-pdf`입니다.
