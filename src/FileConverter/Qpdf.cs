@@ -62,6 +62,57 @@ public static class Qpdf
         finally { File.Delete(temp); }
     }
 
+    internal static void SavePages(string source, IReadOnlyList<PdfSheet> sheets, string output)
+    {
+        if (sheets.Count == 0) throw new ConversionException("최소 한 쪽을 남겨 주세요.");
+        var args = new List<string> { source, "--pages" };
+        // 연속된 같은 문서는 한 범위로 묶어 긴 경로가 반복되지 않게 한다.
+        for (int i = 0; i < sheets.Count;)
+        {
+            var path = sheets[i].Path;
+            var numbers = new List<int>();
+            while (i < sheets.Count && sheets[i].Path == path) numbers.Add(sheets[i++].Number);
+            args.Add(path == source ? "." : path);
+            args.Add(string.Join(",", numbers));
+        }
+        args.Add("--");
+        foreach (var group in sheets.Select((s, i) => (s.Angle, Number: i + 1)).Where(s => s.Angle != 0).GroupBy(s => s.Angle))
+            args.Add($"--rotate=+{group.Key}:{string.Join(",", group.Select(s => s.Number))}");
+        var tmp = Path.Combine(Path.GetDirectoryName(output)!, $"{Guid.NewGuid():N}.pdf");
+        try
+        {
+            Run([.. args, tmp]);
+            File.Move(tmp, output);
+        }
+        finally { File.Delete(tmp); }
+    }
+
+    public static string CompressTo(string input, string directory, long limit)
+    {
+        if (new FileInfo(input).Length <= limit) return "이미 목표 용량 이내입니다.";
+        var tmp = Path.Combine(directory, $"{Guid.NewGuid():N}.pdf");
+        try
+        {
+            long best = new FileInfo(input).Length;
+            foreach (var quality in new[] { 90, 75, 60, 45, 30 })
+            {
+                Run([input, "--object-streams=generate", "--recompress-flate", "--compression-level=9",
+                    "--optimize-images", $"--jpeg-quality={quality}", tmp]);
+                long size = new FileInfo(tmp).Length;
+                if (size <= limit)
+                {
+                    var output = Paths.Unique(directory, Path.GetFileNameWithoutExtension(input) + " (목표 압축)", ".pdf");
+                    File.Move(tmp, output);
+                    return $"{Path.GetFileName(output)} · {size:N0}바이트";
+                }
+                best = Math.Min(size, best);
+                File.Delete(tmp);
+            }
+            return $"목표 미달 · 최소 {best:N0}바이트로 저장하지 않았습니다.";
+        }
+        finally { File.Delete(tmp); }
+    }
+
     private static void Run(IEnumerable<string> args)
     {
         if (!File.Exists(ExePath))

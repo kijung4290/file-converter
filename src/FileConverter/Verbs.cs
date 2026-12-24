@@ -28,7 +28,29 @@ public static class Verbs
     public static readonly Verb Left = new("rotate-left", "왼쪽 90° 회전");
     public static readonly Verb Half = new("rotate-180", "180° 회전");
 
-    public static readonly Verb[] All = [Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf, Compress, Ocr, Right, Left, Half];
+    public static readonly Verb Edit = new("edit-pdf", "페이지 편집");
+    public static readonly Verb Extract = new("extract-pdf", "특정 페이지 추출");
+    public static readonly Verb Target = new("target-pdf", "목표 용량으로 압축");
+
+    public static bool Interactive(Verb v) => v == Edit || v == Extract || v == Target;
+
+    public static string Group(Verb v, string ext)
+    {
+        if (v == Right || v == Left || v == Half)
+            return ext == ".pdf" ? "PDF 도구" : "이미지 도구";
+        if (v == Ocr || v == ImagesToPdf) return "이미지 도구";
+        if (Interactive(v) || v == Compress || v == SplitPdf || v == MergePdf) return "PDF 도구";
+        return "파일 변환";
+    }
+
+    public static List<string> Matching(IEnumerable<string> files, Verb verb, string group) =>
+        files.Where(file =>
+        {
+            var ext = Path.GetExtension(file).ToLowerInvariant();
+            return Group(verb, ext) == group && ForExtension(ext).Contains(verb) && OfficeHost.IsInstalled(EngineFor(ext));
+        }).ToList();
+
+    public static readonly Verb[] All = [Pdf, Hwp, Hwpx, Docx, Xlsx, Pptx, Png, Jpg, MergePdf, SplitPdf, ImagesToPdf, Edit, Extract, Target, Compress, Ocr, Right, Left, Half];
 
     public static Verb? Find(string id) => All.FirstOrDefault(v => v.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
@@ -58,7 +80,7 @@ public static class Verbs
         ".xlsx" or ".ods" => [Pdf],
         ".ppt" => [Pdf, Pptx, Png, Jpg],
         ".pptx" or ".odp" => [Pdf, Png, Jpg],
-        ".pdf" => [Png, Jpg, MergePdf, SplitPdf, Compress, Right, Left, Half],
+        ".pdf" => [Png, Jpg, Edit, Extract, MergePdf, SplitPdf, Target, Compress, Right, Left, Half],
         ".png" => [Pdf, ImagesToPdf, Jpg, Ocr, Right, Left, Half],
         ".jpg" or ".jpeg" => [Pdf, ImagesToPdf, Png, Ocr, Right, Left, Half],
         _ when ImageExts.Contains(ext) => [Pdf, ImagesToPdf, Png, Jpg, Ocr, Right, Left, Half],
@@ -71,7 +93,7 @@ public static class Verbs
         "merge-pdf" => "PDF 하나로 합치기",
         "split-pdf" => "PDF 쪽별로 나누기",
         "images-pdf" => "이미지를 PDF 하나로",
-        "compress-pdf" or "ocr" or "rotate-right" or "rotate-left" or "rotate-180" => verb.Label,
+        "edit-pdf" or "extract-pdf" or "target-pdf" or "compress-pdf" or "ocr" or "rotate-right" or "rotate-left" or "rotate-180" => verb.Label,
         _ => verb.Id.ToUpperInvariant(),
     };
 
@@ -88,6 +110,7 @@ public static class Verbs
         return All.Where(v =>
         {
             var count = exts.Count(e => ForExtension(e).Contains(v));
+            if ((v == Edit || v == Extract) && count != 1) return false;
             return v.Batch ? count > 1 : count > 0;
         }).ToList();
     }

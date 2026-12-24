@@ -4,7 +4,8 @@ namespace FileConverter;
 
 /// <summary>
 /// 사용법
-///   FileConverter.exe                         설정 창 (메뉴 등록·해제)
+///   FileConverter.exe                         도구 모음
+///   FileConverter.exe settings                설정 창 (메뉴 등록·해제)
 ///   FileConverter.exe agent                   Shift+끌어다 놓기 변환용 상주 프로그램 (트레이)
 ///   FileConverter.exe convert pdf "파일"       탐색기 메뉴가 부르는 형식 (진행 창 표시)
 ///   FileConverter.exe run pdf "파일1" "파일2"  창 없이 변환하고 결과를 표준 출력에 쓴다 (스크립트용)
@@ -39,18 +40,18 @@ public static class Program
                 return Agent.AgentHost.Run(exe, waitForPrevious: true);
             case ["agent"]:
                 return Agent.AgentHost.Run(exe);
-            case ["run", var id, .. var files] when Verbs.Find(id) is { } verb && files.Length > 0:
+            case ["run", var id, .. var files] when Verbs.Find(id) is { } verb && !Verbs.Interactive(verb) && files.Length > 0:
                 return RunHeadless(verb, files);
         }
 
-        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+        var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose };
         if (args is ["convert", var verbId, var path] && Verbs.Find(verbId) is { } v)
         {
             var collected = SingleInstance.Collect(v.Id, path);
             if (collected == null) return 0; // 대표 프로세스에 넘김
-            return app.Run(new ProgressWindow(v, collected));
+            return app.Run(ToolWindow.Open(v, collected));
         }
-        return app.Run(new HomeWindow(exe));
+        return app.Run(args is ["settings"] ? new HomeWindow(exe) : new ToolWindow(exe));
     }
 
     private static int RunHeadless(Verb verb, string[] files)

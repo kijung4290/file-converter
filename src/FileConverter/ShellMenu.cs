@@ -4,7 +4,7 @@ using Microsoft.Win32;
 namespace FileConverter;
 
 /// <summary>
-/// 탐색기 우클릭 메뉴에 "파일 변환" 하위 메뉴를 등록한다.
+/// 탐색기에 확장자별 변환·PDF·이미지 하위 메뉴를 등록한다.
 /// "Extended" 값을 주면 Shift를 누른 채 우클릭할 때만 나타난다.
 /// HKCU(현재 사용자)에만 쓰므로 관리자 권한이 필요 없고, 무설치판에서도 그대로 쓸 수 있다.
 /// </summary>
@@ -22,21 +22,31 @@ public static partial class ShellMenu
             var verbs = Verbs.ForExtension(ext);
             if (verbs.Length == 0) continue;
 
-            using var menu = Registry.CurrentUser.CreateSubKey($@"{ClassesRoot}\{ext}\shell\{MenuKey}");
-            menu.SetValue("MUIVerb", "파일 변환");
-            menu.SetValue("Icon", $"\"{exePath}\",0");
-            menu.SetValue("Extended", "");     // Shift+우클릭에서만 표시
-            menu.SetValue("SubCommands", "");  // 아래 shell 키를 하위 메뉴로 사용
-            menu.SetValue("MultiSelectModel", "Player"); // 15개 넘게 선택해도 메뉴가 사라지지 않게
-
-            for (var i = 0; i < verbs.Length; i++)
+            foreach (var group in verbs.GroupBy(v => Verbs.Group(v, ext)))
             {
-                var verb = verbs[i];
-                using var item = menu.CreateSubKey($@"shell\{i:D2}_{verb.Id}");
-                item.SetValue("MUIVerb", verb.Label);
-                item.SetValue("MultiSelectModel", "Player");
-                using var command = item.CreateSubKey("command");
-                command.SetValue("", $"\"{exePath}\" convert {verb.Id} \"%1\"");
+                var key = group.Key switch
+                {
+                    "PDF 도구" => MenuKey + ".Pdf",
+                    "이미지 도구" => MenuKey + ".Image",
+                    _ => MenuKey,
+                };
+                var items = group.ToArray();
+                using var menu = Registry.CurrentUser.CreateSubKey($@"{ClassesRoot}\{ext}\shell\{key}");
+                menu.SetValue("MUIVerb", group.Key);
+                menu.SetValue("Icon", $"\"{exePath}\",0");
+                menu.SetValue("Extended", "");     // Shift+우클릭에서만 표시
+                menu.SetValue("SubCommands", "");  // 아래 shell 키를 하위 메뉴로 사용
+                menu.SetValue("MultiSelectModel", "Player"); // 15개 넘게 선택해도 메뉴가 사라지지 않게
+
+                for (var i = 0; i < items.Length; i++)
+                {
+                    var verb = items[i];
+                    using var item = menu.CreateSubKey($@"shell\{i:D2}_{verb.Id}");
+                    item.SetValue("MUIVerb", verb.Label);
+                    item.SetValue("MultiSelectModel", verb == Verbs.Edit || verb == Verbs.Extract ? "Single" : "Player");
+                    using var command = item.CreateSubKey("command");
+                    command.SetValue("", $"\"{exePath}\" convert {verb.Id} \"%1\"");
+                }
             }
         }
         NotifyShell();
@@ -45,7 +55,8 @@ public static partial class ShellMenu
     public static void Unregister()
     {
         foreach (var ext in Verbs.AllExtensions)
-            Registry.CurrentUser.DeleteSubKeyTree($@"{ClassesRoot}\{ext}\shell\{MenuKey}", throwOnMissingSubKey: false);
+        foreach (var key in new[] { MenuKey, MenuKey + ".Pdf", MenuKey + ".Image" })
+            Registry.CurrentUser.DeleteSubKeyTree($@"{ClassesRoot}\{ext}\shell\{key}", throwOnMissingSubKey: false);
         NotifyShell();
     }
 

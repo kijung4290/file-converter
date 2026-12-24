@@ -42,9 +42,9 @@ internal static class AgentHost
             var verbs = Verbs.ForFiles(files);
             if (verbs.Count == 0) return;
             var folder = DropLocator.FolderAt(pt);
-            menu = new ConvertMenu(verbs, files.Length, folder, pt);
+            menu = new ConvertMenu(verbs, files, folder, pt);
             // 여러 종류를 함께 끌어왔으면 고른 형식을 지원하는 파일만 변환한다 (나머지는 오류 대신 건너뜀).
-            menu.Chosen += verb => new ProgressWindow(verb, files.Where(f => Verbs.ForFiles([f]).Contains(verb) || verb.Batch).ToList(), folder).Show();
+            menu.Chosen += (verb, group) => ToolWindow.Open(verb, Verbs.Matching(files, verb, group), folder).Show();
             menu.Closed += (_, _) => menu = null;
             menu.Show();
         };
@@ -68,7 +68,8 @@ internal static class AgentHost
     private static Forms.NotifyIcon CreateTrayIcon(string exePath, Application app, UpdateChecker updates)
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("설정 열기", null, (_, _) => Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = false }));
+        menu.Items.Add("도구 모음 열기", null, (_, _) => Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = false }));
+        menu.Items.Add("설정 열기", null, (_, _) => Process.Start(new ProcessStartInfo(exePath, "settings") { UseShellExecute = false }));
         menu.Items.Add("업데이트 확인", null, (_, _) => app.Dispatcher.BeginInvoke(() => updates.CheckNow(userRequested: true)));
         var autostart = new Forms.ToolStripMenuItem("윈도우 시작 시 자동 실행") { CheckOnClick = true };
         autostart.Click += (_, _) => SetAutostart(autostart.Checked, exePath);

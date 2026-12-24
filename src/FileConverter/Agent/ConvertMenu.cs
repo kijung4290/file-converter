@@ -8,7 +8,7 @@ using System.Windows.Media.Effects;
 namespace FileConverter.Agent;
 
 /// <summary>
-/// 파일을 놓은 자리에 펼쳐지는 변환 형식 목록.
+/// 파일을 놓은 자리에 펼쳐지는 작업별 탭과 도구 목록.
 /// 상주 프로그램은 포커스를 가져올 수 없으므로(윈도우 정책) 포커스 없이 동작하는 창으로 만들고,
 /// 바깥을 누르면 닫는다(MouseHook이 알려 줌).
 /// </summary>
@@ -19,9 +19,9 @@ internal sealed class ConvertMenu : Window
     private readonly Native.POINT _anchor;
     private nint _hwnd;
 
-    public event Action<Verb>? Chosen;
+    public event Action<Verb, string>? Chosen;
 
-    public ConvertMenu(IReadOnlyList<Verb> verbs, int fileCount, string? targetFolder, Native.POINT anchor)
+    public ConvertMenu(IReadOnlyList<Verb> verbs, string[] files, string? targetFolder, Native.POINT anchor)
     {
         _anchor = anchor;
         WindowStyle = WindowStyle.None;
@@ -39,7 +39,7 @@ internal sealed class ConvertMenu : Window
         var list = new StackPanel { MinWidth = 210 };
         list.Children.Add(new TextBlock
         {
-            Text = fileCount == 1 ? "변환할 형식" : $"파일 {fileCount}개 변환",
+            Text = files.Length == 1 ? "변환할 형식" : $"파일 {files.Length}개 변환",
             FontWeight = FontWeights.SemiBold, FontSize = 12, Margin = new Thickness(12, 8, 12, 2),
         });
         list.Children.Add(new TextBlock
@@ -49,8 +49,33 @@ internal sealed class ConvertMenu : Window
             TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260, ToolTip = targetFolder,
         });
 
-        foreach (var verb in verbs)
-            list.Children.Add(Item(Verbs.ShortLabel(verb), bold: !verb.Batch && verb != Verbs.SplitPdf, () => Choose(verb)));
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal };
+        var options = new StackPanel();
+        list.Children.Add(tabs);
+        list.Children.Add(options);
+        foreach (var group in new[] { "파일 변환", "PDF 도구", "이미지 도구" })
+        {
+            var available = verbs.Where(v => Verbs.Matching(files, v, group).Count > 0).ToList();
+            if (available.Count == 0) continue;
+            var tab = Item(group, true, null);
+            tab.MouseLeftButtonUp += (_, _) => Select();
+            tab.Padding = new Thickness(9, 7, 9, 7);
+            void Select()
+            {
+                foreach (Border other in tabs.Children)
+                {
+                    other.BorderThickness = new Thickness(0, 0, 0, 2);
+                    other.BorderBrush = Brushes.Transparent;
+                }
+                tab.BorderBrush = AccentBrush;
+                options.Children.Clear();
+                foreach (var verb in available)
+                    options.Children.Add(Item(Verbs.ShortLabel(verb), false, () => Choose(verb, group)));
+                if (IsLoaded) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, PlaceAtAnchor);
+            }
+            tabs.Children.Add(tab);
+            if (tabs.Children.Count == 1) Select();
+        }
         list.Children.Add(new Separator { Margin = new Thickness(8, 3, 8, 3) });
         list.Children.Add(Item("취소", bold: false, Close));
 
@@ -77,7 +102,7 @@ internal sealed class ConvertMenu : Window
     private static string FolderDisplayName(string path) =>
         Path.GetFileName(Path.TrimEndingDirectorySeparator(path)) is { Length: > 0 } name ? name : path;
 
-    private static Border Item(string text, bool bold, Action onClick)
+    private static Border Item(string text, bool bold, Action? onClick)
     {
         var item = new Border
         {
@@ -89,14 +114,14 @@ internal sealed class ConvertMenu : Window
         };
         item.MouseEnter += (_, _) => { item.Background = HoverBrush; ((TextBlock)item.Child).Foreground = AccentBrush; };
         item.MouseLeave += (_, _) => { item.Background = Brushes.Transparent; ((TextBlock)item.Child).Foreground = Brushes.Black; };
-        item.MouseLeftButtonUp += (_, _) => onClick();
+        if (onClick != null) item.MouseLeftButtonUp += (_, _) => onClick();
         return item;
     }
 
-    private void Choose(Verb verb)
+    private void Choose(Verb verb, string group)
     {
         Close();
-        Chosen?.Invoke(verb);
+        Chosen?.Invoke(verb, group);
     }
 
     /// <summary>커서 오른쪽 아래에 띄우되, 화면 밖으로 나가면 안쪽으로 당긴다 (물리 픽셀 기준).</summary>

@@ -16,7 +16,7 @@ public sealed class HomeWindow : Window
     public HomeWindow(string exePath)
     {
         _exePath = exePath;
-        Title = "파일 변환기";
+        Title = "파일 변환기 설정";
         Width = 540;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.CanMinimize;
@@ -27,7 +27,7 @@ public sealed class HomeWindow : Window
         var root = new StackPanel { Margin = new(4, 12, 4, 12) };
         root.Children.Add(new TextBlock
         {
-            Text = "파일 변환기", FontSize = 24, FontWeight = FontWeights.Bold,
+            Text = "설정", FontSize = 24, FontWeight = FontWeights.Bold,
             Margin = new(24, 0, 0, 6)
         });
 
@@ -46,7 +46,7 @@ public sealed class HomeWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = "Shift + 끌어놓기　원하는 폴더에 놓고 변환 형식을 선택하세요.\n" +
-                   "Shift + 우클릭　파일 변환을 선택하면 같은 폴더에 저장돼요.\n" +
+                   "Shift + 우클릭　변환이나 도구를 선택하면 같은 폴더에 저장돼요.\n" +
                    "두 방법 모두 원본은 그대로 유지됩니다.",
             LineHeight = 22, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12)
         });
