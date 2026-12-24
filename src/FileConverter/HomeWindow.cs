@@ -21,60 +21,78 @@ public sealed class HomeWindow : Window
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.CanMinimize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        FontFamily = new FontFamily("Malgun Gothic");
 
-        var panel = new StackPanel { Margin = new(24) };
-        panel.Children.Add(new TextBlock { Text = "파일 변환기", FontSize = 20, FontWeight = FontWeights.Bold });
+        Clay.Apply(this, _register);
+        MaxHeight = SystemParameters.WorkArea.Height;
+        var root = new StackPanel { Margin = new(4, 12, 4, 12) };
+        root.Children.Add(new TextBlock
+        {
+            Text = "파일 변환기", FontSize = 24, FontWeight = FontWeights.Bold,
+            Margin = new(24, 0, 0, 6)
+        });
+
+        StackPanel Section(string title)
+        {
+            var section = new StackPanel { Margin = new(18, 14, 18, 14) };
+            section.Children.Add(new TextBlock
+            {
+                Text = title, FontSize = 16, FontWeight = FontWeights.Bold, Margin = new(0, 0, 0, 8)
+            });
+            root.Children.Add(Clay.Card(section));
+            return section;
+        }
+
+        var panel = Section("탐색기에서 변환하기");
         panel.Children.Add(new TextBlock
         {
-            Text = "• Shift를 누른 채 파일을 끌어다 놓으면 변환할 형식이 펼쳐집니다. 결과는 놓은 폴더에 저장됩니다.\n" +
-                   "• Shift + 마우스 오른쪽 클릭 → [파일 변환]으로 같은 폴더에 바로 변환할 수도 있습니다.\n" +
-                   "원본 파일은 어느 쪽이든 그대로 남습니다.",
-            TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 16), Foreground = Brushes.DimGray,
+            Text = "Shift + 끌어놓기　원하는 폴더에 놓고 변환 형식을 선택하세요.\n" +
+                   "Shift + 우클릭　파일 변환을 선택하면 같은 폴더에 저장돼요.\n" +
+                   "두 방법 모두 원본은 그대로 유지됩니다.",
+            LineHeight = 22, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 12)
         });
         panel.Children.Add(_status);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 18) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(_register);
         buttons.Children.Add(_unregister);
         panel.Children.Add(buttons);
 
-        panel.Children.Add(new TextBlock { Text = "설정", FontWeight = FontWeights.SemiBold, Margin = new(0, 0, 0, 6) });
+        panel = Section("설정");
         var autostart = new CheckBox
         {
-            Content = "윈도우 시작 시 자동 실행 (Shift+끌어다 놓기 변환을 쓰려면 켜 두세요)",
+            Content = "Windows 시작 시 자동 실행 (Shift + 끌어놓기 사용)",
             IsChecked = Agent.AgentHost.IsAutostartEnabled(), Margin = new(0, 2, 0, 6),
         };
         // Click은 마우스·키보드에서만 오므로, 화면 읽기 프로그램 등으로 바꿔도 반영되게 Checked/Unchecked를 쓴다.
         RoutedEventHandler applyAutostart = (_, _) => { Agent.AgentHost.SetAutostart(autostart.IsChecked == true, _exePath); Refresh(); };
         autostart.Checked += applyAutostart;
         autostart.Unchecked += applyAutostart;
-        var autoUpdate = new CheckBox { Content = "새 버전 자동 확인 (하루 두 번, 새 버전이 있으면 알려 줍니다)", IsChecked = Settings.AutoUpdate, Margin = new(0, 0, 0, 8) };
+        var autoUpdate = new CheckBox { Content = "하루 두 번 새 버전 확인 및 알림", IsChecked = Settings.AutoUpdate, Margin = new(0, 0, 0, 8) };
         RoutedEventHandler applyAutoUpdate = (_, _) => Settings.AutoUpdate = autoUpdate.IsChecked == true;
         autoUpdate.Checked += applyAutoUpdate;
         autoUpdate.Unchecked += applyAutoUpdate;
         panel.Children.Add(autostart);
         panel.Children.Add(autoUpdate);
 
-        var updateRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 18) };
+        var updateRow = new DockPanel { Margin = new(0, 6, 0, 0) };
         var checkUpdate = new Button { Content = "지금 업데이트 확인", Padding = new(12, 5, 12, 5) };
-        var version = new TextBlock { Text = $"현재 버전 {Updater.Current}", VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 0, 0), Foreground = Brushes.Gray };
+        var version = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = $"현재 버전 {Updater.Current}", VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 0, 0), Foreground = Brushes.DimGray };
         checkUpdate.Click += async (_, _) => await CheckUpdateAsync(checkUpdate, version);
         updateRow.Children.Add(checkUpdate);
         updateRow.Children.Add(version);
         panel.Children.Add(updateRow);
 
-        panel.Children.Add(new TextBlock { Text = "변환 엔진", FontWeight = FontWeights.SemiBold, Margin = new(0, 0, 0, 6) });
-        panel.Children.Add(new TextBlock { Text = EngineSummary(), LineHeight = 22 });
+        panel = Section("변환 엔진");
+        panel.Children.Add(new TextBlock { Text = EngineSummary(), TextWrapping = TextWrapping.Wrap, LineHeight = 22 });
 
         if (HancomNeedsSecurityModule())
             panel.Children.Add(new TextBlock
             {
                 Text = "※ 한글 보안 승인 모듈이 등록되지 않아 한글 파일을 변환할 때마다 \"접근 허용\" 창이 뜹니다. 없애는 방법은 README를 참고하세요.",
-                TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Chocolate, Margin = new(0, 12, 0, 0),
+                TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SaddleBrown, Margin = new(0, 12, 0, 0),
             });
 
-        Content = panel;
+        Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         _register.Click += (_, _) => { ShellMenu.Register(_exePath); Agent.AgentHost.Disable(); Agent.AgentHost.Enable(_exePath); Refresh(); };
         _unregister.Click += (_, _) => { ShellMenu.Unregister(); Agent.AgentHost.Disable(); Refresh(); };
@@ -87,13 +105,13 @@ public sealed class HomeWindow : Window
         if (registered == null)
         {
             _status.Text = "● 탐색기 메뉴가 등록되어 있지 않습니다.";
-            _status.Foreground = Brushes.Gray;
+            _status.Foreground = Brushes.DimGray;
             _register.Content = "탐색기 메뉴 등록";
         }
         else if (!string.Equals(registered, _exePath, StringComparison.OrdinalIgnoreCase))
         {
             _status.Text = $"● 메뉴가 다른 위치의 프로그램으로 등록되어 있습니다.\n   {registered}\n   이 프로그램을 쓰려면 다시 등록하세요.";
-            _status.Foreground = Brushes.Chocolate;
+            _status.Foreground = Brushes.SaddleBrown;
             _register.Content = "이 위치로 다시 등록";
         }
         else

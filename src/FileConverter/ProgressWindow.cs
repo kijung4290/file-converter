@@ -22,6 +22,7 @@ public sealed class ProgressWindow : Window
         Foreground = Brushes.Firebrick, BorderBrush = Brushes.MistyRose,
     };
     private readonly StackPanel _buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 14, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly Button _openFolder;
     private string? _firstOutput;
 
     public ProgressWindow(Verb verb, List<string> files, string? outputDir = null)
@@ -35,16 +36,18 @@ public sealed class ProgressWindow : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true;
-        FontFamily = new FontFamily("Malgun Gothic");
 
         _title.Text = $"{verb.Label} 중…";
-        _buttons.Children.Add(MakeButton("폴더 열기", OpenFolder));
+        _openFolder = MakeButton("폴더 열기", OpenFolder);
+        _buttons.Children.Add(_openFolder);
         _buttons.Children.Add(MakeButton("닫기", Close));
 
+        Clay.Apply(this, _openFolder);
+        _bar.Foreground = new SolidColorBrush(Color.FromRgb(42, 111, 224));
         var panel = new StackPanel { Margin = new(22, 20, 22, 20) };
         foreach (var child in new UIElement[] { _title, _detail, _bar, _errors, _buttons })
             panel.Children.Add(child);
-        Content = panel;
+        Content = Clay.Card(panel);
 
         Loaded += async (_, _) => await RunAsync();
     }
@@ -70,7 +73,7 @@ public sealed class ProgressWindow : Window
         _firstOutput = result.Outputs.FirstOrDefault();
         _bar.Value = _bar.Maximum;
         _buttons.Visibility = Visibility.Visible;
-        ((Button)_buttons.Children[0]).IsEnabled = _firstOutput != null;
+        _openFolder.IsEnabled = _firstOutput != null;
 
         if (result.Errors.Count == 0)
         {

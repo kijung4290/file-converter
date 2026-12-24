@@ -25,7 +25,7 @@ internal sealed class UpdateWindow : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true;
-        FontFamily = new FontFamily("Malgun Gothic");
+        Clay.Apply(this, _update);
 
         _message.Text = $"지금 버전은 {Updater.Current}입니다. 업데이트해도 설정과 변환한 파일은 그대로 남습니다.";
         var notes = new TextBlock { Margin = new(0, 0, 0, 16) };
@@ -42,7 +42,7 @@ internal sealed class UpdateWindow : Window
         panel.Children.Add(_message);
         panel.Children.Add(notes);
         panel.Children.Add(buttons);
-        Content = panel;
+        Content = Clay.Card(panel);
 
         _later.Click += (_, _) => Close();
         _update.Click += async (_, _) => await InstallAsync();

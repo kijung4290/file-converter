@@ -14,8 +14,8 @@ namespace FileConverter.Agent;
 /// </summary>
 internal sealed class ConvertMenu : Window
 {
-    private static readonly Brush HoverBrush = new SolidColorBrush(Color.FromRgb(232, 240, 254));
-    private static readonly Brush AccentBrush = new SolidColorBrush(Color.FromRgb(37, 99, 235));
+    private static readonly Brush HoverBrush = new SolidColorBrush(Color.FromRgb(220, 233, 254));
+    private static readonly Brush AccentBrush = new SolidColorBrush(Color.FromRgb(32, 99, 199));
     private readonly Native.POINT _anchor;
     private nint _hwnd;
 
@@ -32,7 +32,7 @@ internal sealed class ConvertMenu : Window
         ShowActivated = false;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
-        FontFamily = new FontFamily("Malgun Gothic");
+        FontFamily = new FontFamily("Pretendard, Malgun Gothic");
         Left = -32000;
         Top = -32000;
 
@@ -45,7 +45,7 @@ internal sealed class ConvertMenu : Window
         list.Children.Add(new TextBlock
         {
             Text = "저장: " + (targetFolder == null ? "원본과 같은 폴더" : FolderDisplayName(targetFolder)),
-            Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(12, 0, 12, 6),
+            Foreground = Brushes.DimGray, FontSize = 12, Margin = new Thickness(12, 0, 12, 6),
             TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260, ToolTip = targetFolder,
         });
 
@@ -56,10 +56,10 @@ internal sealed class ConvertMenu : Window
 
         Content = new Border
         {
-            Background = Brushes.White,
+            Background = new SolidColorBrush(Color.FromRgb(248, 249, 251)),
             BorderBrush = new SolidColorBrush(Color.FromRgb(220, 223, 228)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(16),
             Padding = new Thickness(4),
             Margin = new Thickness(10), // 그림자 자리
             Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 2, Opacity = 0.22 },
@@ -81,7 +81,7 @@ internal sealed class ConvertMenu : Window
     {
         var item = new Border
         {
-            CornerRadius = new CornerRadius(5),
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(12, 6, 12, 6),
             Background = Brushes.Transparent,
             Cursor = Cursors.Hand,
